@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When a raw material is late</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical, warm, a planner explaining their desk to a founder
+   IDEA: the planner's shift board: a day of timed entries that can be re-planned
+   PICTURE: the day board itself, switchable between "today" and "with an agent"
+   COLOUR and TYPE: stone ground, black ink, white panels, brick accent; Schibsted Grotesk
+   LAYOUT: title, then the board as the first screen; flow, pilot, measures, lessons, about */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#221f1c);--ink:light-dark(#141210,#efebe6);--mute:light-dark(#5e5852,#a8a097);--line:light-dark(#cfc9c1,#3a3530);--brick:light-dark(#c8371e,#ff6a4d);--soft:light-dark(#f3f0ec,#2b2723)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 'Schibsted Grotesk',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1160px;margin:0 auto}
+h1,h2,h3{margin:0;line-height:1.08;text-wrap:balance}h2{font-size:clamp(26px,3.2vw,36px);font-weight:800;margin-bottom:10px}
+p{margin:0 0 12px;max-width:68ch}.mute{color:var(--mute)}.small{font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.hero{padding-bottom:12px}.by{font-size:14px;color:var(--mute);margin-bottom:14px}
+.hero h1{font-size:clamp(34px,5vw,52px);font-weight:800;max-width:18ch}
+.lead{font-size:18px;margin-top:14px}
+.board{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-top:22px;overflow:hidden}
+.bhead{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.who{font-weight:600}.who span{display:block;font-weight:400;font-size:14px;color:var(--mute)}
+.seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:4px}
+.seg button{border:0;background:none;border-radius:999px;padding:10px 18px;min-height:44px;font-weight:600;font-size:15px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.rows{list-style:none;margin:0;padding:6px 0}
+.rows li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:start;padding:13px 18px;border-bottom:1px solid var(--line);transition:background .35s}
+.rows li:last-child{border-bottom:0}
+.tm{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rows b{display:block}.rows .tx{color:var(--mute);font-size:15.5px}
+.min{font-size:13px;font-weight:600;white-space:nowrap;padding:3px 9px;border-radius:999px;background:var(--soft)}
+.agent .min{background:color-mix(in srgb,var(--brick) 16%,transparent);color:var(--brick)}
+.bfoot{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;padding:14px 18px;background:var(--soft);font-size:15px}
+.bfoot strong{font-size:22px;font-weight:800}
+@media(max-width:600px){.rows li{grid-template-columns:54px minmax(0,1fr)}.min{grid-column:2;justify-self:start}.tm{font-size:17px}}
+</style>
+<section class="band hero"><div class="wrap">
+  <div class="by">A self-initiated case study for Kyrok · Pratik Wankhade · December 2026</div>
+  <h1>When a raw material is late</h1>
+  <p class="lead">Kyrok's website describes one scenario for the platform: a delayed raw material that notifies procurement, reschedules production and drafts the customer email. I took that scenario and worked it through from a planner's chair, the way I lived it for five years in SAP. Based only on public information, so please correct me where I am wrong.</p>
+  <div class="board" aria-live="polite">
+    <div class="bhead">
+      <div class="who">Anna, material planner<span>Illustrative: a 200-person chemical company, SAP plus Excel side files</span></div>
+      <div class="seg" role="group" aria-label="Choose a version of the day"><button id="bToday" aria-pressed="true">Today</button><button id="bAgent" aria-pressed="false">With an agent</button></div>
+    </div>
+    <ul class="rows" id="rows"></ul>
+    <div class="bfoot"><span>Time spent on one late delivery: <strong id="tot"></strong></span><span class="mute" id="note"></span></div>
+  </div>
+  <p class="small mute" style="margin-top:10px">Times and minutes are illustrative, built from my own planning experience.</p>
+</div></section>
+
+<style>
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:18px}
+.fs{position:relative;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:14px 14px 16px;min-height:96px}
+.fs .k{font-size:13px;color:var(--mute)}.fs .t{display:block;font-weight:800;font-size:19px;margin-top:2px}
+.fs[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.fs[aria-selected=true] .k{color:inherit;opacity:.7}
+.fs:last-child{border-color:var(--brick)}
+.detail{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px}
+.detail h3{font-size:22px;margin-bottom:6px}.reads{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:15px}
+.reads b{display:block;font-size:13px;color:var(--mute);font-weight:600;margin-bottom:4px}
+.callout{margin-top:14px;border-left:4px solid var(--brick);padding:6px 0 6px 14px;font-size:17px;max-width:78ch}
+@media(max-width:820px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.detail{grid-template-columns:1fr}}
+</style>
+<section class="band"><div class="wrap">
+  <h2>The same delay, with an agent next to Anna</h2>
+  <p class="mute">Click each step to see what the agent does, what it reads, and where Anna stays in charge.</p>
+  <div class="flow" role="tablist" id="flow"></div>
+  <div class="detail" id="detail" role="tabpanel"></div>
+  <p class="callout">The step that matters most is <b>Impact</b>. Planners don't lack data; they lack the link from a late purchase order to the customer who will call tomorrow. Get that link right and trust follows, the same way Kyrok's order-entry agent earned it.</p>
+</div></section>
+
+<style>
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 12px}
+.tabs button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:10px 18px;min-height:44px;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--brick);border-color:var(--brick);color:#fff}
+.tp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+.tp h3{font-size:22px;margin-bottom:10px}.tp ul{margin:0;padding-left:20px;columns:2;column-gap:36px}.tp li{margin-bottom:8px;break-inside:avoid}
+@media(max-width:700px){.tp ul{columns:1}}
+</style>
+<section class="band" style="background:var(--panel)"><div class="wrap">
+  <h2>A four-week pilot, following Kyrok's own process</h2>
+  <p class="mute">Discovery call, on-site workshop, pilot with champions: the same three steps Kyrok describes, filled in with what I would look for.</p>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="tp" id="tp" role="tabpanel"></div>
+</div></section>
+
+<style>
+table{width:100%;border-collapse:collapse;margin-top:16px;background:var(--panel);border-radius:12px;overflow:hidden}
+th{text-align:left;font-size:14px;color:var(--mute);font-weight:600;padding:12px 16px;border-bottom:2px solid var(--ink)}
+td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{font-weight:700;width:36%}td:last-child{white-space:nowrap}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start;width:auto;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-weight:600}}
+</style>
+<section class="band"><div class="wrap">
+  <h2>How we would know it works</h2>
+  <table class="stack"><thead><tr><th>Measure</th><th>Why it matters</th><th>Pilot target</th></tr></thead><tbody id="kpi"></tbody></table>
+  <p class="small mute" style="margin-top:8px">Targets are illustrative and would be set with the customer in the workshop.</p>
+</div></section>
+
+<style>
+.ls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.l{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.l h3{font-size:19px;margin-bottom:6px}.l .so{margin-top:10px;font-weight:600;color:var(--brick)}
+@media(max-width:700px){.ls{grid-template-columns:1fr}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>What I learned the hard way, and would bring</h2>
+  <div class="ls" id="ls"></div>
+</div></section>
+
+<style>
+.me{background:var(--ink);color:var(--bg)}
+.me .grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start}
+.me p{color:inherit;opacity:.9}.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.f{border:1px solid color-mix(in srgb,var(--bg) 25%,transparent);border-radius:12px;padding:14px}
+.f strong{display:block;font-size:clamp(24px,3vw,30px);font-weight:800;white-space:nowrap}.f span{font-size:14px;opacity:.8}
+.contact{margin-top:14px;font-weight:600}
+@media(max-width:820px){.me .grid{grid-template-columns:1fr}}
+</style>
+<section class="band me"><div class="wrap grid">
+  <div>
+    <h2>Where I would like to help</h2>
+    <p>In the space between your customers' planning teams and your product: preparing discovery calls and workshops, analysing customers' ERP data and exception lists before the pilot starts, setting up and tracking pilots against clear measures, and turning what planners say and override into clear requirements for the team.</p>
+    <p>I have sat in the planner's chair for five years and now build AI workflows for procurement at Alpas in Berlin, so I enjoy both sides of that bridge. I'd be glad to start wherever Kyrok needs help most.</p>
+    <p class="contact">Pratik Wankhade · Berlin · pratikw.nemesis@gmail.com</p>
+  </div>
+  <div class="facts" id="facts"></div>
+</div></section>
+
+<footer class="band small mute" style="padding-top:18px;padding-bottom:28px"><div class="wrap">Built on my own from public information about Kyrok and my planning experience. Nothing here comes from Kyrok's customers or internal material.</div></footer>
+
+<script>
+{
+const day={
+ today:[["07:30","Exception list","Opens the MRP exception list: 40+ lines. Picks the real ones by gut feeling, because the list never shows the customer impact.",15],
+  ["08:30","Supplier confirmations","Reads confirmations from emails and PDFs and retypes dates into the purchase orders. One supplier moved a solvent delivery by 9 days.",10],
+  ["09:15","Impact hunt","Which production orders need the solvent? Which customer orders hang on those batches? Safety stock? An approved alternative? Three screens, one Excel file, a call to the warehouse.",25],
+  ["11:00","Negotiation","Calls production planning to swap batches, asks the supplier for a partial delivery, checks with QA whether the alternative grade is released.",20],
+  ["14:00","Customer service asks","Three customers want new dates. Anna writes them in an email; customer service rewrites them for each customer.",15],
+  ["16:30","Memory","The real reasons ('always late in December', 'customer X accepts partials') stay in her head and inbox. On holiday, the next delay takes twice as long.",0]],
+ agent:[["07:30","A short, ranked list","Exceptions arrive sorted by customer impact and value at risk. The solvent delay sits at the top with its reason.",5],
+  ["07:35","Confirmation already read","The agent read the supplier's PDF and prepared the new date as a draft change to the purchase order. Anna checks and approves.",2],
+  ["07:40","Impact on one screen","Affected production orders, three customer orders, stock cover and the released alternative grade, linked together.",3],
+  ["07:45","Options to choose from","Swap two batches, ask for a partial delivery, or use the alternative grade for customer B, who has accepted it before.",3],
+  ["07:55","Drafts ready","Supplier chase, production change request and three customer emails are drafted. Anna edits one line and sends.",2],
+  ["08:00","Knowledge kept","Her choice and the reason are saved. Next time, or when a colleague covers her, the agent suggests the same path first.",0]]
+};
+const rows=document.getElementById('rows'),tot=document.getElementById('tot'),note=document.getElementById('note'),bT=document.getElementById('bToday'),bA=document.getElementById('bAgent'),board=rows.closest('.board');
+function showDay(k){
+ const d=day[k];rows.innerHTML=d.map(r=>`<li><span class="tm">${r[0]}</span><span><b>${r[1]}</b><span class="tx">${r[2]}</span></span>${r[3]?`<span class="min">${r[3]} min</span>`:'<span></span>'}</li>`).join('');
+ const m=d.reduce((a,r)=>a+r[3],0);tot.textContent='about '+m+' min';
+ note.textContent=k==='today'?'Spread over a whole day, between other work':'Done before the first coffee is cold';
+ board.classList.toggle('agent',k==='agent');bT.setAttribute('aria-pressed',k==='today');bA.setAttribute('aria-pressed',k==='agent');
+ try{localStorage.setItem('kyrokDay',k)}catch(e){}
+}
+bT.addEventListener('click',()=>showDay('today'));bA.addEventListener('click',()=>showDay('agent'));
+let saved='today';try{saved=localStorage.getItem('kyrokDay')||'today'}catch(e){}showDay(saved==='agent'?'agent':'today');
+
+const steps=[["Detect","Reads the supplier confirmation, sees the date moved 9 days and prepares the purchase-order change as a draft.","Confirmation emails and PDFs; open purchase orders","Approves or corrects the new date"],
+ ["Impact","Links the late purchase order to affected production orders, customer orders, stock cover and value at risk.","Requirements list, bills of material, stock, sales orders","Sees the whole picture on one screen"],
+ ["Options","Proposes two or three moves: swap batches, partial delivery, a released alternative source, each with its consequence.","Production schedule, approved sources, past decisions","Picks one, or a mix"],
+ ["Draft","Prepares the supplier chase, the production change request and an email per customer, in each customer's usual terms.","Customer rules, e.g. who accepts partial deliveries","Edits the wording if needed"],
+ ["Anna decides","Nothing leaves without her. Her decision and its reason are stored, so the next delay starts from experience.","Her approval, edits and overrides","Stays in charge: AI assists, people decide"]];
+const flow=document.getElementById('flow'),det=document.getElementById('detail');
+flow.innerHTML=steps.map((s,i)=>`<button class="fs" role="tab" id="st${i}" aria-selected="false"><span class="k">Step ${i+1}</span><span class="t">${s[0]}</span></button>`).join('');
+function showStep(i){const s=steps[i];[...flow.children].forEach((b,j)=>b.setAttribute('aria-selected',j===i));
+ det.innerHTML=`<div><h3>${s[0]}</h3><p>${s[1]}</p></div><div class="reads"><b>What it reads</b>${s[2]}<b style="margin-top:10px">Anna's part</b>${s[3]}</div>`}
+[...flow.children].forEach((b,i)=>b.addEventListener('click',()=>showStep(i)));showStep(1);
+
+const plan=[["Before: discovery call","The questions I would bring",["Which exceptions cost you the most time each week?","Where do supplier confirmations arrive: email, portal, PDF?","Who decides on batch swaps, and how fast?","Which customers accept partials or alternative grades?","How clean are lead times and approved sources in the ERP?","What happens today when the planner is on holiday?","Which KPI does the plant manager watch: OTIF or stock?","Who are the two champions?"]],
+ ["Week 1: on-site workshop","Shadow, collect, measure",["Sit next to two planners for a full day","Collect 20 real delays from the last three months as test cases","Map the five most frequent exception types","Measure the baseline: minutes per delay, emails per delay, late customer orders","Write the unwritten rules down with the planners, in their words","Agree the pilot targets with the plant manager"]],
+ ["Weeks 2–4: pilot","One exception type, done well",["Start with the most painful type, such as late raw-material confirmations","Champions use the agent daily, with one hour of feedback a week","Track every override and its reason, and turn them into product tickets","Clean the master data that blocks the agent: lead times, sources","Share a short weekly progress note with the customer","Week 4: results review and decision on the next exception type"]]];
+const tabs=document.getElementById('tabs'),tp=document.getElementById('tp');
+tabs.innerHTML=plan.map((p,i)=>`<button role="tab" aria-selected="false">${p[0]}</button>`).join('');
+function showTab(i){[...tabs.children].forEach((b,j)=>b.setAttribute('aria-selected',j===i));tp.innerHTML=`<h3>${plan[i][1]}</h3><ul>${plan[i][2].map(x=>`<li>${x}</li>`).join('')}</ul>`}
+[...tabs.children].forEach((b,i)=>b.addEventListener('click',()=>showTab(i)));showTab(0);
+
+const kpi=[["Minutes per delay, from confirmation to customer informed","The planner's real workload","From ~85 to about 15"],["Proposals accepted without edits","Trust, the same logic as the order-entry results","Above 70% by week 4"],["Customers informed before they ask","Fewer calls to customer service, better relationships","Most affected orders"],["Rules captured from planners","Knowledge that stays when people leave","Every override has a reason"]];
+document.getElementById('kpi').innerHTML=kpi.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+
+const ls=[["Master data is never clean","At Hero MotoCorp, superseded part numbers and stale prices blocked orders and invoices. Fixing the data rules first cut stuck invoices by 23% and clearing time from 10 days to 7.","Clean the 20% of data the agent needs before blaming the agent."],
+ ["Planners trust what they can check","Every stock target I changed for our 46+ distribution partners had to be explained in our monthly reviews.","Show the reasoning behind each proposal, not just the answer."],
+ ["Adoption is a project of its own","I helped take an eProcurement system live across 46+ dealers: SOPs, user testing, training.","Champions and short weekly feedback loops beat a big launch."],
+ ["Feedback has to become product","At Alpas I write requirements for our AI Search Agents and test every release with engineers.","A planner's override is a requirement waiting to be written."]];
+document.getElementById('ls').innerHTML=ls.map(l=>`<div class="l"><h3>${l[0]}</h3><div>${l[1]}</div><div class="so">${l[2]}</div></div>`).join('');
+
+const facts=[["7+ years","supply chain, planning and procurement"],["46+","distribution partners planned for at Hero MotoCorp"],["INR 14M","stock costs saved without shortages"],["31%","better supplier matching with AI tools at Alpas"],["Team of 4","led at Alpas, Y Combinator-backed"],["SAP","daily for five years, plus SQL and Power BI"]];
+document.getElementById('facts').innerHTML=facts.map(f=>`<div class="f"><strong>${f[0]}</strong><span>${f[1]}</span></div>`).join('');
+}
+</script>
+</body></html>
