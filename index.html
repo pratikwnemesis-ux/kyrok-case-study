@@ -105,6 +105,20 @@ td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:top}td:f
 </div></section>
 
 <style>
+.why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.w{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--brick);border-radius:12px;padding:18px 20px}
+.w h3{font-size:19px;margin-bottom:8px}.w ul{margin:0;padding-left:20px}.w li{margin-bottom:6px}
+@media(max-width:700px){.why{grid-template-columns:1fr}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Two more angles I would keep in mind</h2>
+  <div class="why">
+    <div class="w"><h3>Why a plant manager says yes</h3><ul><li>Fewer late customer orders and escalations: OTIF goes up</li><li>Planners get time back for planning instead of chasing</li><li>Less "just in case" stock, because exceptions are handled early</li><li>Knowledge stays when experienced planners retire</li></ul></div>
+    <div class="w"><h3>What I would test in today's order-entry agent</h3><p class="mute" style="margin-bottom:8px">A set of tricky, real-world orders, to find the edges before a customer does:</p><ul><li>Units and packaging: kg, drums, IBCs, tank loads</li><li>Several grades or batch wishes in one email</li><li>"ASAP" or "same as last time" without a date</li><li>Customers' own material numbers instead of yours</li><li>Requests for a certificate of analysis or a specific batch</li><li>Changes to an order that is already in SAP</li></ul></div>
+  </div>
+</div></section>
+
+<style>
 .ls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
 .l{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
 .l h3{font-size:19px;margin-bottom:6px}.l .so{margin-top:10px;font-weight:600;color:var(--brick)}
@@ -141,13 +155,13 @@ td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:top}td:f
 const day={
  today:[["07:30","Exception list","Opens the MRP exception list: 40+ lines. Picks the real ones by gut feeling, because the list never shows the customer impact.",15],
   ["08:30","Supplier confirmations","Reads confirmations from emails and PDFs and retypes dates into the purchase orders. One supplier moved a solvent delivery by 9 days.",10],
-  ["09:15","Impact hunt","Which production orders need the solvent? Which customer orders hang on those batches? Safety stock? An approved alternative? Three screens, one Excel file, a call to the warehouse.",25],
+  ["09:15","Impact hunt","Which production orders need the solvent? Which customer orders hang on those batches? Stock with enough shelf life left, and released by QA? Is the alternative supplier already qualified, or would it need change control? Three screens, one Excel file, a call to the warehouse.",25],
   ["11:00","Negotiation","Calls production planning to swap batches, asks the supplier for a partial delivery, checks with QA whether the alternative grade is released.",20],
   ["14:00","Customer service asks","Three customers want new dates. Anna writes them in an email; customer service rewrites them for each customer.",15],
   ["16:30","Memory","The real reasons ('always late in December', 'customer X accepts partials') stay in her head and inbox. On holiday, the next delay takes twice as long.",0]],
  agent:[["07:30","A short, ranked list","Exceptions arrive sorted by customer impact and value at risk. The solvent delay sits at the top with its reason.",5],
   ["07:35","Confirmation already read","The agent read the supplier's PDF and prepared the new date as a draft change to the purchase order. Anna checks and approves.",2],
-  ["07:40","Impact on one screen","Affected production orders, three customer orders, stock cover and the released alternative grade, linked together.",3],
+  ["07:40","Impact on one screen","Affected production orders, three customer orders, released stock by batch and expiry date, and the alternative grade that is already qualified, linked together.",3],
   ["07:45","Options to choose from","Swap two batches, ask for a partial delivery, or use the alternative grade for customer B, who has accepted it before.",3],
   ["07:55","Drafts ready","Supplier chase, production change request and three customer emails are drafted. Anna edits one line and sends.",2],
   ["08:00","Knowledge kept","Her choice and the reason are saved. Next time, or when a colleague covers her, the agent suggests the same path first.",0]]
@@ -155,7 +169,7 @@ const day={
 const rows=document.getElementById('rows'),tot=document.getElementById('tot'),note=document.getElementById('note'),bT=document.getElementById('bToday'),bA=document.getElementById('bAgent'),board=rows.closest('.board');
 function showDay(k){
  const d=day[k];rows.innerHTML=d.map(r=>`<li><span class="tm">${r[0]}</span><span><b>${r[1]}</b><span class="tx">${r[2]}</span></span>${r[3]?`<span class="min">${r[3]} min</span>`:'<span></span>'}</li>`).join('');
- const m=d.reduce((a,r)=>a+r[3],0);tot.textContent='about '+m+' min';
+ const m=d.reduce((a,r)=>a+r[3],0);tot.textContent=k==='today'?'well over an hour':'about '+m+' min';
  note.textContent=k==='today'?'Spread over a whole day, between other work':'Done before the first coffee is cold';
  board.classList.toggle('agent',k==='agent');bT.setAttribute('aria-pressed',k==='today');bA.setAttribute('aria-pressed',k==='agent');
  try{localStorage.setItem('kyrokDay',k)}catch(e){}
@@ -164,25 +178,25 @@ bT.addEventListener('click',()=>showDay('today'));bA.addEventListener('click',()
 let saved='today';try{saved=localStorage.getItem('kyrokDay')||'today'}catch(e){}showDay(saved==='agent'?'agent':'today');
 
 const steps=[["Detect","Reads the supplier confirmation, sees the date moved 9 days and prepares the purchase-order change as a draft.","Confirmation emails and PDFs; open purchase orders","Approves or corrects the new date"],
- ["Impact","Links the late purchase order to affected production orders, customer orders, stock cover and value at risk.","Requirements list, bills of material, stock, sales orders","Sees the whole picture on one screen"],
- ["Options","Proposes two or three moves: swap batches, partial delivery, a released alternative source, each with its consequence.","Production schedule, approved sources, past decisions","Picks one, or a mix"],
+ ["Impact","Links the late purchase order to affected production orders, customer orders, released stock by batch and expiry date, and value at risk.","Requirements list, bills of material, batch stock and QA status, sales orders","Sees the whole picture on one screen"],
+ ["Options","Proposes two or three moves: swap batches, partial delivery, an alternative source that is already qualified, so no new change control, each with its consequence.","Production schedule, approved sources, past decisions","Picks one, or a mix"],
  ["Draft","Prepares the supplier chase, the production change request and an email per customer, in each customer's usual terms.","Customer rules, e.g. who accepts partial deliveries","Edits the wording if needed"],
- ["Anna decides","Nothing leaves without her. Her decision and its reason are stored, so the next delay starts from experience.","Her approval, edits and overrides","Stays in charge: AI assists, people decide"]];
+ ["Anna decides","Nothing leaves without her. Her decision and its reason are stored with a full trail that QA and auditors can follow, so the next delay starts from experience.","Her approval, edits and overrides","Stays in charge: AI assists, people decide"]];
 const flow=document.getElementById('flow'),det=document.getElementById('detail');
 flow.innerHTML=steps.map((s,i)=>`<button class="fs" role="tab" id="st${i}" aria-selected="false"><span class="k">Step ${i+1}</span><span class="t">${s[0]}</span></button>`).join('');
 function showStep(i){const s=steps[i];[...flow.children].forEach((b,j)=>b.setAttribute('aria-selected',j===i));
  det.innerHTML=`<div><h3>${s[0]}</h3><p>${s[1]}</p></div><div class="reads"><b>What it reads</b>${s[2]}<b style="margin-top:10px">Anna's part</b>${s[3]}</div>`}
 [...flow.children].forEach((b,i)=>b.addEventListener('click',()=>showStep(i)));showStep(1);
 
-const plan=[["Before: discovery call","The questions I would bring",["Which exceptions cost you the most time each week?","Where do supplier confirmations arrive: email, portal, PDF?","Who decides on batch swaps, and how fast?","Which customers accept partials or alternative grades?","How clean are lead times and approved sources in the ERP?","What happens today when the planner is on holiday?","Which KPI does the plant manager watch: OTIF or stock?","Who are the two champions?"]],
+const plan=[["Before: discovery call","The questions I would bring",["Which exceptions cost you the most time each week?","Where do supplier confirmations arrive: email, portal, PDF?","Who decides on batch swaps, and how fast?","Which customers accept partials or alternative grades?","How clean are lead times, approved sources and shelf-life data in the ERP?","Which materials have short shelf life, long QA release times or dangerous-goods rules?","Which decisions are GMP-relevant and need a documented approval?","What happens today when the planner is on holiday?","Which KPI does the plant manager watch: OTIF or stock?","Who are the two champions?"]],
  ["Week 1: on-site workshop","Shadow, collect, measure",["Sit next to two planners for a full day","Collect 20 real delays from the last three months as test cases","Map the five most frequent exception types","Measure the baseline: minutes per delay, emails per delay, late customer orders","Write the unwritten rules down with the planners, in their words","Agree the pilot targets with the plant manager"]],
- ["Weeks 2–4: pilot","One exception type, done well",["Start with the most painful type, such as late raw-material confirmations","Champions use the agent daily, with one hour of feedback a week","Track every override and its reason, and turn them into product tickets","Clean the master data that blocks the agent: lead times, sources","Share a short weekly progress note with the customer","Week 4: results review and decision on the next exception type"]]];
+ ["Weeks 2–4: pilot","One exception type, done well",["Start with the most painful type, such as late raw-material confirmations","Champions use the agent daily, with one hour of feedback a week","Track every override and its reason, and turn them into product tickets","Clean the master data that blocks the agent: lead times, sources, shelf life","Keep a full trail of every proposal and approval, so QA can follow it","Share a short weekly progress note with the customer","Week 4: results review and decision on the next exception type"]]];
 const tabs=document.getElementById('tabs'),tp=document.getElementById('tp');
 tabs.innerHTML=plan.map((p,i)=>`<button role="tab" aria-selected="false">${p[0]}</button>`).join('');
 function showTab(i){[...tabs.children].forEach((b,j)=>b.setAttribute('aria-selected',j===i));tp.innerHTML=`<h3>${plan[i][1]}</h3><ul>${plan[i][2].map(x=>`<li>${x}</li>`).join('')}</ul>`}
 [...tabs.children].forEach((b,i)=>b.addEventListener('click',()=>showTab(i)));showTab(0);
 
-const kpi=[["Minutes per delay, from confirmation to customer informed","The planner's real workload","From ~85 to about 15"],["Proposals accepted without edits","Trust, the same logic as the order-entry results","Above 70% by week 4"],["Customers informed before they ask","Fewer calls to customer service, better relationships","Most affected orders"],["Rules captured from planners","Knowledge that stays when people leave","Every override has a reason"]];
+const kpi=[["Minutes per delay, from confirmation to customer informed","The planner's real workload","From over an hour to about 15 min"],["Proposals accepted without edits","Trust, the same logic as the order-entry results","Above 70% by week 4"],["Customers informed before they ask","Fewer calls to customer service, better relationships","Most affected orders"],["Rules captured from planners","Knowledge that stays when people leave","Every override has a reason"]];
 document.getElementById('kpi').innerHTML=kpi.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
 
 const ls=[["Master data is never clean","At Hero MotoCorp, superseded part numbers and stale prices blocked orders and invoices. Fixing the data rules first cut stuck invoices by 23% and clearing time from 10 days to 7.","Clean the 20% of data the agent needs before blaming the agent."],
